@@ -1,16 +1,23 @@
 {
-  "name": "back4app-xhttp-relay",
-  "version": "1.0.0",
+  "name": "cpanel-xhttp-relay",
+  "version": "1.1.0",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "build": "echo build done"
+    "build": "echo build done",
+    "check": "node --check index.js",
+    "test": "node test-local.js"
   },
   "engines": {
     "node": ">=18.0.0"
   },
-  "keywords": [],
+  "keywords": [
+    "xhttp",
+    "relay",
+    "cpanel",
+    "passenger"
+  ],
   "author": "",
   "license": "ISC",
-  "description": "XHTTP Relay for Back4App"
+  "description": "Configurable streaming HTTP relay for cPanel Node.js Selector / Passenger"
 }

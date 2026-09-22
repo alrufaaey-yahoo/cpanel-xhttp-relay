@@ -1,29 +1,95 @@
-# XHTTP Relay for Back4App
+# XHTTP Relay لـ cPanel
 
-هذا المشروع عبارة عن XHTTP Relay مصمم للعمل على منصة Back4App. تم تحسينه لضمان نشر سلس وتحديثات خالية من المشاكل.
+هذه نسخة جاهزة للتشغيل على استضافة cPanel التي توفر **Application Manager / Node.js Selector** مع Passenger. التطبيق عبارة عن relay streaming: يستقبل طلب HTTP/HTTPS ثم يمرر المسار والاستعلام إلى خادم upstream محدد في `TARGET_DOMAIN` ويعيد الاستجابة كما هي تقريبًا.
 
-## التغييرات التي تم إجراؤها:
+> هذه النسخة لا تحتاج إلى Docker أو قاعدة بيانات أو خدمة Node خارجية. ملف التشغيل هو `index.js`، ويستمع إلى المنفذ الذي يحقنه cPanel في المتغير `PORT`.
 
-1.  **Dockerfile:**
-    *   تم تحديث `Dockerfile` لتحسين التخزين المؤقت لطبقات Docker، مما يسرع عملية البناء.
-    *   تم تعديل `EXPOSE` لاستخدام متغير البيئة `PORT` (افتراضيًا 3000)، مما يسمح لـ Back4App بتحديد المنفذ الذي يستمع إليه التطبيق ديناميكيًا.
+## المتطلبات
 
-2.  **package.json:**
-    *   تم إضافة سكربت `prestart` في `package.json` لضمان تثبيت جميع الاعتمادات قبل بدء تشغيل التطبيق، مما يضمن بيئة تشغيل متسقة.
+- cPanel مع **Setup Node.js App** أو **Application Manager**.
+- Node.js 18 أو أحدث.
+- نطاق أو نطاق فرعي موجّه إلى حساب cPanel.
+- صلاحية الاتصال الصادر من الاستضافة إلى عنوان `TARGET_DOMAIN`.
 
-3.  **GitHub Actions (CI/CD):**
-    *   تم إضافة ملف `main.yml` في مسار `.github/workflows` لإنشاء سير عمل (workflow) بسيط لـ GitHub Actions. يقوم هذا السير العمل ببناء صورة Docker للتطبيق عند كل عملية دفع (push) إلى الفرع الرئيسي (`main`).
+## النشر من GitHub
 
-## كيفية النشر على Back4App:
+1. من cPanel افتح **Files → Git Version Control** واستنسخ المستودع، أو ارفع محتوياته إلى مجلد مثل:
+   `~/xhttp-relay`
+2. افتح **Software → Setup Node.js App → Create Application**.
+3. استخدم الإعدادات التالية:
 
-لضمان النشر التلقائي والسلس على Back4App، اتبع الخطوات التالية:
+   | الإعداد | القيمة المقترحة |
+   |---|---|
+   | Node.js version | `18` أو أحدث |
+   | Application mode | `Production` |
+   | Application root | `xhttp-relay` |
+   | Application URL | النطاق/النطاق الفرعي المطلوب |
+   | Application startup file | `index.js` |
 
-1.  **ربط المستودع:** قم بربط مستودع GitHub هذا بحسابك على Back4App. تأكد من أن Back4App لديه الأذونات اللازمة للوصول إلى المستودع.
-2.  **تكوين النشر:** في إعدادات تطبيقك على Back4App، قم بتكوين النشر بحيث يستمع إلى التغييرات في الفرع الرئيسي (`main`).
-3.  **متغيرات البيئة:** تأكد من أن Back4App يقوم بتعيين متغير البيئة `PORT` للتطبيق. عادةً ما يتم ذلك تلقائيًا، ولكن إذا واجهت مشاكل، يمكنك تعيينه يدويًا إلى `3000` أو أي منفذ آخر مطلوب.
+4. أنشئ التطبيق ثم اضغط **Run NPM Install**. لا توجد اعتماديات خارجية، لكن هذه الخطوة تنشئ بيئة التطبيق بالطريقة الصحيحة في cPanel.
+5. أضف متغيرات البيئة من قسم **Environment variables**:
 
-مع هذه التغييرات، يجب أن يتم نشر أي تعديلات تقوم بها على الفرع الرئيسي في GitHub تلقائيًا على Back4App دون مشاكة.
+   | المتغير | القيمة |
+   |---|---|
+   | `TARGET_DOMAIN` | عنوان الخادم الهدف، مثل `https://example.com:443` |
+   | `HOST` | `0.0.0.0` |
 
-27	4.  **Health Check:**
-28	    *   تم إضافة مسار `/health` و `/healthz` لفحص حالة التطبيق (Health Check)، وهو متوافق مع متطلبات Back4App لضمان أن التطبيق يعمل بشكل صحيح.
-29	
+   اترك `PORT` لـ cPanel/Passenger؛ لا تستبدله عادةً بقيمة ثابتة.
+6. احفظ الإعداد واضغط **Restart**.
+
+يمكن استخدام [`.env.example`](.env.example) كمرجع فقط. cPanel لا يقرأ ملف `.env` تلقائيًا في كل الإعدادات؛ الأفضل إدخال القيم من شاشة التطبيق.
+
+## النشر عبر Terminal في cPanel
+
+إذا كان Git وSSH متاحين:
+
+```bash
+cd ~
+git clone https://github.com/alrufaaey-yahoo/back4app-xhttp-relay.git xhttp-relay
+cd xhttp-relay
+npm install --omit=dev
+npm run check
+```
+
+بعد ذلك اربط المجلد بتطبيق Node.js من **Setup Node.js App**، واجعل `index.js` ملف البدء، وأضف `TARGET_DOMAIN` من إعدادات التطبيق.
+
+## التحقق بعد التشغيل
+
+افتح المسار التالي من المتصفح أو باستخدام `curl`:
+
+```bash
+curl -i https://your-subdomain.example.com/health
+```
+
+يجب أن يعيد التطبيق حالة `200` وJSON شبيهًا بالتالي:
+
+```json
+{"status":"ok","upstream":"https://example.com","timestamp":"..."}
+```
+
+ولفحص الترحيل نفسه:
+
+```bash
+curl -i https://your-subdomain.example.com/path?key=value
+```
+
+سيتم تمرير `/path?key=value` إلى `TARGET_DOMAIN`.
+
+## ملاحظات التشغيل
+
+- لا تضع أسرارًا أو بيانات دخول داخل `index.js` أو المستودع؛ استخدم متغيرات البيئة.
+- يمرر التطبيق جسم الطلب مباشرةً، لذلك يدعم GET وPOST والطلبات المتدفقة بدل تخزينها في الذاكرة.
+- يتم حذف رؤوس proxy وhop-by-hop التي قد تتعارض مع Passenger، مع تمرير عنوان العميل في `X-Forwarded-For` عند توفره.
+- إذا ظهر `502 Bad Gateway` فتحقق من أن الخادم الهدف يسمح باتصالات cPanel الصادرة وأن شهادة TLS صحيحة.
+- إذا كان التطبيق خلف Cloudflare أو Proxy آخر، تأكد من أن النطاق الفرعي موجّه إلى cPanel وأن SSL مفعّل.
+
+## التشغيل المحلي
+
+```bash
+TARGET_DOMAIN=https://example.com PORT=3000 npm start
+curl -i http://127.0.0.1:3000/health
+```
+
+## الفرق عن نسخة Back4App
+
+أزيل الاعتماد التشغيلي على Docker وBack4App، وأصبح upstream قابلًا للتغيير من متغير البيئة، كما أضيفت معالجة مناسبة لإيقاف Passenger، وتنظيف رؤوس HTTP، والتحقق من `TARGET_DOMAIN`، ومسار health check متوافق مع cPanel.
