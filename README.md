@@ -89,7 +89,3 @@ curl -i https://your-subdomain.example.com/path?key=value
 TARGET_DOMAIN=https://example.com PORT=3000 npm start
 curl -i http://127.0.0.1:3000/health
 ```
-
-## الفرق عن نسخة Back4App
-
-أزيل الاعتماد التشغيلي على Docker وBack4App، وأصبح upstream قابلًا للتغيير من متغير البيئة، كما أضيفت معالجة مناسبة لإيقاف Passenger، وتنظيف رؤوس HTTP، والتحقق من `TARGET_DOMAIN`، ومسار health check متوافق مع cPanel.
